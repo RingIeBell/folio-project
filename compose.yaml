@@ -1,0 +1,58 @@
+name: folio
+x-app: &app
+  build: .
+  image: folio-local:1
+  restart: unless-stopped
+  environment:
+    FOLIO_DATABASE_URL: postgresql+psycopg://folio@db/folio
+    FOLIO_DATA: /data
+    FOLIO_AUTH: /auth
+  depends_on:
+    db:
+      condition: service_healthy
+  security_opt:
+    - no-new-privileges:true
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: folio
+      POSTGRES_DB: folio
+      POSTGRES_HOST_AUTH_METHOD: trust
+    networks: [database]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U folio -d folio"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  web:
+    <<: *app
+    ports: ["127.0.0.1:${FOLIO_PORT:-8765}:8765"]
+    networks: [default, database]
+    volumes: [files:/data, auth:/auth]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  worker:
+    <<: *app
+    command: ["python","-m","folio.worker"]
+    networks: [database]
+    volumes: [files:/data]
+    mem_limit: 2g
+  report-worker:
+    <<: *app
+    command: ["python","-m","folio.report_worker"]
+    networks: [default, database]
+    volumes: [auth:/auth, "files:/data:ro"]
+networks:
+  database:
+    internal: true
+volumes:
+  pgdata:
+  files:
+  auth:
+

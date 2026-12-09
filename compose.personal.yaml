@@ -1,0 +1,26 @@
+name: folio-personal
+x-personal: &personal
+  image: folio-personal:stage1
+  build:
+    context: .
+    target: personal
+services:
+  web:
+    <<: *personal
+    environment:
+      FOLIO_PUBLIC_PORT: ${FOLIO_PERSONAL_PORT:-18765}
+      FOLIO_AUTOMATION_DISABLED: "1"
+      FOLIO_ORIGINAL_SUMMARY: "1"
+      FOLIO_ALL_MATERIALS_AI: "1"
+      FOLIO_UPLOAD_LIMIT_BYTES: ${FOLIO_UPLOAD_LIMIT_BYTES:-0}
+    ports: !override
+      - "127.0.0.1:${FOLIO_PERSONAL_PORT:-18765}:8765"
+  worker:
+    <<: *personal
+    environment:
+      FOLIO_ALL_MATERIALS_AI: "1"
+      FOLIO_ORIGINAL_SUMMARY: "1"
+  report-worker:
+    <<: *personal
+    environment:
+      FOLIO_ALL_MATERIALS_AI: "1"

@@ -1,0 +1,13 @@
+.git
+.venv
+.cache
+.folio
+**/__pycache__
+*.docx
+*.html
+!static/index.html
+.env
+
+
+!design/Folio 인터랙티브 디자인.html
+테스트용 공부 파일/
